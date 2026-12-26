@@ -1,0 +1,77 @@
+# Python / Flask
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environment
+venv/
+ENV/
+env/
+.venv/
+
+# Flask / instance
+instance/
+.webassets-cache
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Generated / temp artifacts
+temp_model.h5
+*.tmp
+
+# Large binary artifacts that cannot be hosted on GitHub (>100 MB per-file limit)
+# Trained model weights (regenerate via /train or /train-all)
+*.h5
+*.pkl
+*.gguf
+*.bin
+
+# Compiled / native extensions and runtime binaries (venv + tensorflow + ollama/llama)
+*.dll
+*.exe
+*.lib
+*.pyd
+*.so
+xai/Shared/bin/
+xai/Shared/models/
+
+# Package lock / venv created at runtime
+poetry.lock
+Pipfile.lock

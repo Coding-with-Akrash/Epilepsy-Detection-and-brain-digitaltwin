@@ -1,0 +1,81 @@
+{
+  "test_accuracy": 0.9158333539962769,
+  "test_loss": 0.6087533235549927,
+  "model_type": "mlp",
+  "classification_report": {
+    "Healthy": {
+      "precision": 1.0,
+      "recall": 0.9966666666666667,
+      "f1-score": 0.998330550918197,
+      "support": 300.0
+    },
+    "Generalized Seizure": {
+      "precision": 0.9609929078014184,
+      "recall": 0.9033333333333333,
+      "f1-score": 0.9312714776632303,
+      "support": 300.0
+    },
+    "Focal Seizure": {
+      "precision": 0.8197674418604651,
+      "recall": 0.94,
+      "f1-score": 0.8757763975155279,
+      "support": 300.0
+    },
+    "Seizure Event": {
+      "precision": 0.8981818181818182,
+      "recall": 0.8233333333333334,
+      "f1-score": 0.8591304347826086,
+      "support": 300.0
+    },
+    "accuracy": 0.9158333333333334,
+    "macro avg": {
+      "precision": 0.9197355419609254,
+      "recall": 0.9158333333333333,
+      "f1-score": 0.9161272152198909,
+      "support": 1200.0
+    },
+    "weighted avg": {
+      "precision": 0.9197355419609256,
+      "recall": 0.9158333333333334,
+      "f1-score": 0.9161272152198908,
+      "support": 1200.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      299,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      271,
+      17,
+      12
+    ],
+    [
+      0,
+      2,
+      282,
+      16
+    ],
+    [
+      0,
+      9,
+      44,
+      247
+    ]
+  ],
+  "class_names": [
+    "Healthy",
+    "Generalized Seizure",
+    "Focal Seizure",
+    "Seizure Event"
+  ],
+  "n_features": 16,
+  "n_classes": 4,
+  "n_train": 5600,
+  "n_val": 1200,
+  "n_test": 1200
+}
