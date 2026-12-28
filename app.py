@@ -479,6 +479,72 @@ def generate_feature_plots(features, class_idx, class_names, class_colors):
     return figs
 
 
+def generate_comparison_plots(results):
+    """Generate comparison visualisations across multiple model predictions."""
+    import matplotlib.pyplot as plt
+
+    valid = [r for r in results if not r.get("error")]
+    if not valid:
+        return {}
+
+    figs = {}
+    model_labels = [r["model_label"] for r in valid]
+    confidences = [float(r["confidence"]) for r in valid]
+    pred_classes = [int(r["prediction_class"]) for r in valid]
+    pred_names = [r["prediction_name"] for r in valid]
+    colors = [r.get("prediction_color", "#6c757d") for r in valid]
+
+    # 1. Confidence bar chart across models
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    bars = ax.bar(model_labels, confidences, color=colors, alpha=0.85, edgecolor="black", linewidth=0.5)
+    ax.set_ylim(0, 100)
+    ax.set_ylabel("Confidence (%)")
+    ax.set_title("Model Confidence Comparison")
+    ax.tick_params(axis="x", rotation=30, labelsize=9)
+    ax.grid(True, alpha=0.3, axis="y")
+    for bar, conf in zip(bars, confidences):
+        ax.text(bar.get_x() + bar.get_width() / 2, conf + 2, f"{conf:.1f}%",
+                ha="center", va="bottom", fontsize=9, fontweight="bold")
+    fig.tight_layout()
+    figs["confidence_comparison"] = plot_to_base64(fig)
+
+    # 2. Class probability grouped bar chart (4 classes x models)
+    class_names = list(valid[0].get("class_probabilities", {}).keys())
+    n_classes = len(class_names)
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    x = np.arange(n_classes)
+    width = 0.8 / len(valid)
+    for i, r in enumerate(valid):
+        probs = [float(r["class_probabilities"].get(c, 0)) for c in class_names]
+        ax.bar(x + i * width, probs, width, label=r["model_label"],
+               color=r.get("prediction_color", "#6c757d"), alpha=0.85)
+    ax.set_ylabel("Probability (%)")
+    ax.set_title("Class Probability Distribution by Model")
+    ax.set_xticks(x + width * (len(valid) - 1) / 2)
+    ax.set_xticklabels(class_names, fontsize=9)
+    ax.set_ylim(0, 100)
+    ax.legend(fontsize=8, loc="upper right", bbox_to_anchor=(1.15, 1))
+    ax.grid(True, alpha=0.3, axis="y")
+    fig.tight_layout()
+    figs["class_prob_comparison"] = plot_to_base64(fig)
+
+    # 3. Prediction agreement / voting donut
+    from collections import Counter
+    class_votes = Counter(pred_names)
+    fig, ax = plt.subplots(figsize=(5, 4.5))
+    labels = list(class_votes.keys())
+    sizes = list(class_votes.values())
+    vote_colors = [CLASS_COLORS.get(int(list(pred_classes)[list(pred_names).index(l)]), "#6c757d") for l in labels]
+    wedges, texts, autotexts = ax.pie(sizes, labels=labels, autopct="%1.0f%%",
+                                      colors=vote_colors, startangle=90,
+                                      textprops={"fontsize": 9})
+    ax.set_title("Prediction Agreement (Voting)")
+    fig.tight_layout()
+    figs["agreement_donut"] = plot_to_base64(fig)
+
+    return figs
+
+
 @app.route("/")
 def index():
     det, prep = get_detector()
@@ -891,15 +957,6 @@ def compare():
 @app.route("/predict", methods=["GET", "POST"])
 def predict():
     global LAST_PREDICTION_RESULT
-    # Determine model type(s): from query string (GET) or form (POST), else auto-detect
-    if request.method == "POST":
-        requested_models = request.form.getlist("model_type")
-        # Backward compatibility: if no multi-select values, use single value
-        if not requested_models:
-            single = request.form.get("model_type", None)
-            requested_models = [single] if single else []
-    else:
-        requested_models = [request.args.get("model_type", None)] if request.args.get("model_type") else []
 
     # Load preprocessor once (shared across all models)
     _, prep = get_detector()
@@ -907,7 +964,7 @@ def predict():
         flash("No trained model found. Please train a model first.", "warning")
         return redirect(url_for("train"))
 
-    # Build list of available trained models for the dropdown
+    # Build list of available trained models
     from app.model import TRADITIONAL_MODELS
     available_models = []
     model_labels = {
@@ -928,6 +985,12 @@ def predict():
         pkl_path = os.path.join(MODELS_FOLDER, f"epilepsy_model_{mt}.pkl")
         if os.path.exists(pkl_path):
             available_models.append(mt)
+
+    # Use all available trained models automatically on every analysis
+    if request.method == "POST":
+        requested_models = list(available_models)
+    else:
+        requested_models = [request.args.get("model_type", None)] if request.args.get("model_type") else []
 
     results = []
     plots = None
@@ -979,10 +1042,6 @@ def predict():
 
         if features is None:
             flash("No features available for prediction.", "error")
-            return redirect(request.url)
-
-        if not requested_models:
-            flash("Please select at least one inference model before analysing.", "warning")
             return redirect(request.url)
 
         # --- Run prediction for each selected model ---
@@ -1068,13 +1127,22 @@ def predict():
                     "error": str(e)
                 })
 
+    # Generate comparison visualisations across all models
+    comparison_plots = None
+    if len(results) > 1:
+        try:
+            comparison_plots = generate_comparison_plots(results)
+        except Exception as e:
+            logger.exception("Failed to generate comparison plots")
+
     is_multi = len(results) > 1
 
     return render_template("predict.html",
                            results=results,
                            is_multi=is_multi,
                            result=results[0] if results and not is_multi else None,
-                           plots=plots, filename=filename,
+                           plots=plots, comparison_plots=comparison_plots,
+                           filename=filename,
                            available_models=available_models,
                            model_labels=model_labels,
                            selected_models=requested_models,

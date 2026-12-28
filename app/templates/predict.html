@@ -17,30 +17,26 @@
                 <span class="badge bg-primary bg-opacity-10 text-primary">16 Channels</span>
             </div>
             <div class="card-body">
-                <!-- Model Selection -->
+                <!-- Inference Models (auto-run all available) -->
                 <div class="mb-4 p-3 rounded-3 bg-light border">
                     <label class="form-label small fw-bold text-uppercase text-muted mb-2 d-flex align-items-center justify-content-between">
-                        <i class="bi bi-cpu me-2 text-primary"></i>Inference Model(s)
-                        <span class="badge bg-info text-dark small" id="model-count-badge">1</span>
+                        <i class="bi bi-cpu me-2 text-primary"></i>Inference Models
+                        <span class="badge bg-info text-dark small" id="model-count-badge">{{ available_models|length }}</span>
                     </label>
-                    <div class="d-grid gap-2" id="model-checkboxes">
+                    <div class="row g-3">
                         {% if available_models %}
                         {% for mt in available_models %}
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="model_type" value="{{ mt }}"
-                                   id="model_{{ mt }}"
-                                   {% if selected_models and mt in selected_models %}checked{% endif %}>
-                            <label class="form-check-label fw-semibold d-flex align-items-center justify-content-between py-2" for="model_{{ mt }}">
-                                <span>{{ model_labels[mt] }}</span>
-                                <span class="badge bg-light text-dark border small">click to select</span>
-                            </label>
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <span class="badge bg-primary text-white d-block p-2 small text-center">{{ model_labels[mt] }}</span>
                         </div>
                         {% endfor %}
                         {% else %}
-                        <div class="text-muted small p-2">No trained models available. Please train a model first.</div>
+                        <div class="col-12">
+                            <div class="text-muted small p-2">No trained models available. Please train a model first.</div>
+                        </div>
                         {% endif %}
                     </div>
-                    <div class="form-text mt-2 small">Select one or more models for side-by-side comparison.</div>
+                    <div class="form-text mt-2 small">All available trained models run automatically on every analysis.</div>
                 </div>
 
                 <!-- Pill Tabs for Input Method -->
@@ -215,6 +211,42 @@
                     {% endif %}
                     {% endfor %}
                 </div>
+
+                <!-- Comparison Visualisations -->
+                {% if comparison_plots %}
+                <div class="row g-4 mt-4">
+                    <div class="col-lg-6 col-md-6">
+                        <div class="card mb-3 shadow-sm border">
+                            <div class="card-header bg-dark text-white">
+                                <h6 class="mb-0 fw-bold"><i class="bi bi-bar-chart me-2"></i>Confidence Comparison</h6>
+                            </div>
+                            <div class="card-body p-2 text-center">
+                                <img src="data:image/png;base64,{{ comparison_plots.confidence_comparison }}" class="img-fluid w-100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 col-md-6">
+                        <div class="card mb-3 shadow-sm border">
+                            <div class="card-header bg-dark text-white">
+                                <h6 class="mb-0 fw-bold"><i class="bi bi-pie-chart me-2"></i>Prediction Agreement</h6>
+                            </div>
+                            <div class="card-body p-2 text-center">
+                                <img src="data:image/png;base64,{{ comparison_plots.agreement_donut }}" class="img-fluid w-100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card mb-3 shadow-sm border">
+                            <div class="card-header bg-dark text-white">
+                                <h6 class="mb-0 fw-bold"><i class="bi bi-graph-up me-2"></i>Class Probability by Model</h6>
+                            </div>
+                            <div class="card-body p-2 text-center">
+                                <img src="data:image/png;base64,{{ comparison_plots.class_prob_comparison }}" class="img-fluid w-100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
 
                 <!-- XAI Chat for First Result -->
                 <div class="mt-4">
@@ -442,38 +474,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-    // Include selected model checkboxes when any predict form submits (runs on first load too)
-    (function () {
-        const forms = document.querySelectorAll('#manual-form, #csv-form');
-        forms.forEach(form => {
-            form.addEventListener('submit', function () {
-                form.querySelectorAll('input[name="model_type"].model-select-hidden').forEach(el => el.remove());
-                const checked = document.querySelectorAll('#model-checkboxes input[type="checkbox"]:checked');
-                checked.forEach(cb => {
-                    const hidden = document.createElement('input');
-                    hidden.type = 'hidden';
-                    hidden.name = 'model_type';
-                    hidden.value = cb.value;
-                    hidden.className = 'model-select-hidden';
-                    form.appendChild(hidden);
-                });
-            });
-        });
-    })();
-
-    // Model checkbox counter badge
-    (function () {
-        const checkboxes = document.querySelectorAll('#model-checkboxes input[type="checkbox"]');
-        const badge = document.getElementById('model-count-badge');
-        if (!badge) return;
-        function updateCount() {
-            badge.textContent = document.querySelectorAll('#model-checkboxes input[type="checkbox"]:checked').length;
-        }
-        checkboxes.forEach(cb => cb.addEventListener('change', updateCount));
-        updateCount();
-    })();
-</script>
 {% if results %}
 <script>
     // Context-locked XAI assistant (only when a prediction result exists)
