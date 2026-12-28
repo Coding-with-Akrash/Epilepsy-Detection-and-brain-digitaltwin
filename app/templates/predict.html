@@ -442,26 +442,12 @@
 {% endblock %}
 
 {% block scripts %}
-{% if results %}
 <script>
-    // Model checkbox counter
-    (function () {
-        const checkboxes = document.querySelectorAll('#model-checkboxes input[type="checkbox"]');
-        const badge = document.getElementById('model-count-badge');
-        if (!badge) return;
-        function updateCount() {
-            badge.textContent = document.querySelectorAll('#model-checkboxes input[type="checkbox"]:checked').length;
-        }
-        checkboxes.forEach(cb => cb.addEventListener('change', updateCount));
-        updateCount();
-    })();
-
-    // Include selected model checkboxes when any predict form submits
+    // Include selected model checkboxes when any predict form submits (runs on first load too)
     (function () {
         const forms = document.querySelectorAll('#manual-form, #csv-form');
         forms.forEach(form => {
             form.addEventListener('submit', function () {
-                // Remove any previously added hidden model inputs
                 form.querySelectorAll('input[name="model_type"].model-select-hidden').forEach(el => el.remove());
                 const checked = document.querySelectorAll('#model-checkboxes input[type="checkbox"]:checked');
                 checked.forEach(cb => {
@@ -476,6 +462,21 @@
         });
     })();
 
+    // Model checkbox counter badge
+    (function () {
+        const checkboxes = document.querySelectorAll('#model-checkboxes input[type="checkbox"]');
+        const badge = document.getElementById('model-count-badge');
+        if (!badge) return;
+        function updateCount() {
+            badge.textContent = document.querySelectorAll('#model-checkboxes input[type="checkbox"]:checked').length;
+        }
+        checkboxes.forEach(cb => cb.addEventListener('change', updateCount));
+        updateCount();
+    })();
+</script>
+{% if results %}
+<script>
+    // Context-locked XAI assistant (only when a prediction result exists)
     (function () {
         const input = document.getElementById("xai-chat-input");
         const sendBtn = document.getElementById("xai-chat-send");
@@ -568,7 +569,6 @@
             addMessage(text, "user");
 
             try {
-                // Include current prediction result(s) so chat stays in context
                 const body = {
                     message: text,
                     result: {{ results[0] | tojson | safe }},

@@ -981,6 +981,10 @@ def predict():
             flash("No features available for prediction.", "error")
             return redirect(request.url)
 
+        if not requested_models:
+            flash("Please select at least one inference model before analysing.", "warning")
+            return redirect(request.url)
+
         # --- Run prediction for each selected model ---
         for mt in requested_models:
             det_mt, _ = get_detector(model_type=mt)
